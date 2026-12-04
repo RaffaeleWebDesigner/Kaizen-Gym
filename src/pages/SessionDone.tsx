@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
-import { Button, Card, toast } from '../components/ui';
+import { Button, Card, Confetti, CountUp, toast } from '../components/ui';
+import { SessionXpCard } from '../components/Game';
 import { KIND_LABEL } from '../db';
+import { sessionTitle } from '../lib/extraSession';
 import { useData } from '../lib/useData';
 import { doneSessions } from '../lib/stats';
 import { DONE_LINES, pick } from '../lib/texts';
@@ -16,13 +18,15 @@ export default function SessionDone() {
   const sets = s.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
   return (
     <div className="pb-nav p-4 pt-safe">
+      <Confetti />
       <div className="text-center pt-10 pb-6">
         <div className="text-xs uppercase tracking-widest text-muted">Barattolo</div>
-        <div className="text-8xl font-black text-accent tabular my-2">{total}</div>
+        <div className="text-8xl font-black text-accent tabular my-2 kz-pop"><CountUp value={total} ms={1000} /></div>
         <p className="text-xl font-semibold">{pick(DONE_LINES, total)}</p>
       </div>
+      <SessionXpCard sessionId={s.id!} />
       <Card className="mb-3">
-        <div className="font-bold">{KIND_LABEL[s.kind]}</div>
+        <div className="font-bold">{sessionTitle(s, KIND_LABEL[s.kind])}</div>
         <div className="text-sm text-muted">
           {sets} serie fatte{s.durationMin ? ` · ${s.durationMin} min` : ''}{s.feeling ? ` · voto ${s.feeling}/5` : ''}
         </div>

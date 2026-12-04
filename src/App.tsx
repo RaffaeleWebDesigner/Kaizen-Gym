@@ -1,4 +1,9 @@
-import { HashRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { HashRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import BossGallery from './pages/BossGallery';
+import { BottomNav, navHidden } from './components/Nav';
+import WeekPlanPage from './pages/WeekPlanPage';
+import SoundsPage from './pages/SoundsPage';
 import { ToastHost } from './components/ui';
 import Today from './pages/Today';
 import SessionPage from './pages/SessionPage';
@@ -32,42 +37,32 @@ import AccountPage from './pages/AccountPage';
 import OnboardingPage from './pages/OnboardingPage';
 import PrivacyPage from './pages/PrivacyPage';
 import ConsentPage from './pages/ConsentPage';
+import SeasonPage from './pages/SeasonPage';
+import SupplementsPage from './pages/SupplementsPage';
+import ModulesPage from './pages/ModulesPage';
 
-const TABS = [
-  { to: '/', label: 'Oggi', icon: '●' },
-  { to: '/calendario', label: 'Calendario', icon: '▦' },
-  { to: '/progressi', label: 'Progressi', icon: '↗' },
-  { to: '/corpo', label: 'Corpo', icon: '◎' },
-  { to: '/altro', label: 'Altro', icon: '≡' },
-];
-
-function BottomNav() {
-  const loc = useLocation();
-  if (loc.pathname === '/benvenuto' || loc.pathname === '/consenso' || loc.pathname.startsWith('/seduta/') || loc.pathname.startsWith('/foto/scatta')) return null;
+/** Su iPhone: colonna centrale come sempre. Su iPad: spazio per la barra laterale e colonna più larga. */
+function Shell({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const side = !navHidden(pathname);
+  // pagine con layout a più colonne in orizzontale
+  const wide = pathname.startsWith('/seduta/') ? 'wide:max-w-6xl' : ['/', '/scheda', '/stagione', '/progressi'].includes(pathname) ? 'wide:max-w-5xl' : 'wide:max-w-3xl';
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-30 bg-bg/95 backdrop-blur border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div className="max-w-lg mx-auto grid grid-cols-5">
-        {TABS.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.to === '/'}
-            className={({ isActive }) => `flex flex-col items-center justify-center h-16 text-[11px] gap-0.5 ${isActive ? 'text-accent' : 'text-muted'}`}
-          >
-            <span className="text-xl leading-none" aria-hidden>{t.icon}</span>
-            {t.label}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
+    <div className={side ? 'tab:pl-60' : ''}>
+      <div className={`max-w-lg mx-auto min-h-screen tab:max-w-2xl ${wide} tab:px-4`}>{children}</div>
+    </div>
   );
 }
 
 export default function App() {
   return (
     <HashRouter>
-      <div className="max-w-lg mx-auto min-h-screen">
+      {import.meta.env.VITE_PREVIEW && (
+        <div className="sticky top-0 z-50 bg-minima text-black text-[11px] font-bold text-center py-1 pt-[max(0.25rem,env(safe-area-inset-top))]">ANTEPRIMA · sedute e numeri finti · <a href="#/boss" className="underline">guarda i 5 boss</a></div>
+      )}
+      <Shell>
         <Routes>
+          {import.meta.env.VITE_PREVIEW && <Route path="/boss" element={<BossGallery />} />}
           <Route path="/" element={<Today />} />
           <Route path="/benvenuto" element={<OnboardingPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
@@ -80,10 +75,15 @@ export default function App() {
           <Route path="/corpo" element={<BodyPage />} />
           <Route path="/altro" element={<MorePage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/scheda" element={<WeekPlanPage />} />
+          <Route path="/suoni" element={<SoundsPage />} />
+          <Route path="/stagione" element={<SeasonPage />} />
           <Route path="/modelli" element={<TemplatesPage />} />
           <Route path="/modelli/:code" element={<TemplateEdit />} />
           <Route path="/esercizi/:id" element={<ExerciseEdit />} />
-          <Route path="/calcio" element={<FootballPage />} />
+          <Route path="/sport" element={<FootballPage />} />
+          <Route path="/calcio" element={<Navigate to="/sport" replace />} />
+          <Route path="/moduli" element={<ModulesPage />} />
           <Route path="/revisioni" element={<ReviewsPage />} />
           <Route path="/revisioni/mese/:n" element={<MonthlyReview />} />
           <Route path="/dati" element={<DataPage />} />
@@ -99,8 +99,9 @@ export default function App() {
           <Route path="/successi" element={<SuccessesPage />} />
           <Route path="/obiettivi" element={<GoalsPage />} />
           <Route path="/rank" element={<RankPage />} />
+          <Route path="/integratori" element={<SupplementsPage />} />
         </Routes>
-      </div>
+      </Shell>
       <BottomNav />
       <ToastHost />
       <NoticeHost />

@@ -11,7 +11,8 @@ import { syncConsentMirror } from './lib/privacy';
 
 // Su iPhone l'app installata riprende dallo sfondo senza ricaricarsi: senza questo
 // controllo resterebbe sulla versione vecchia anche dopo un aggiornamento.
-registerSW({
+const PREVIEW = !!import.meta.env.VITE_PREVIEW;
+if (!PREVIEW) registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
     if (!reg) return;
@@ -28,10 +29,11 @@ seedIfEmpty()
   .then(() => ensureV3())
   .then(() => ensureMachines())
   .then(() => syncConsentMirror())
+  .then(() => (PREVIEW ? import('./preview').then((m) => m.seedPreview()) : undefined))
   .then(() => syncDerived())
   .catch((e) => console.error('Seed fallito', e))
   .finally(() => {
-    startSync();
+    if (!PREVIEW) startSync();
     ReactDOM.createRoot(document.getElementById('root')!).render(
       <React.StrictMode>
         <App />

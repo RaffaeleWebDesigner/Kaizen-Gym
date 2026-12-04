@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type RankKey } from '../db';
+import { db, type RankKey, type SessionKind } from '../db';
 import type { Profile } from './onboarding';
 import type { Consent } from './privacy';
 
@@ -77,9 +77,25 @@ export interface AppSettings {
   profile: Profile | null;
   sportEnabled: boolean; // modulo partite e allenamenti di un altro sport
   sportName: string;
+  suppEnabled: boolean; // modulo proteine e creatina (spento di default)
   rankEnabled: boolean;
   sex: 'm' | 'f' | null; // solo per le soglie del rank
   consent: Consent | null;
+  // costanza
+  dayPlans: DayPlan[]; // piano "se... allora" per ogni giorno di palestra
+  rewards: Record<string, string>; // ricompense per i traguardi delle sedute ("25" → testo)
+  // stagione (gioco delle 12 settimane)
+  season: { start: string } | null; // null = parte dalla settimana in cui è stata attivata la scheda
+  jumpTests: { date: string; cm: number }[];
+  jumpTestKind: 'alto' | 'lungo' | null;
+  planApplied?: { id: string; at: number }; // scritto da applyPlan
+  weekExtras: Record<string, SessionKind | 'riposo'>; // data → seduta extra decisa a mano (es. settimana senza partita)
+}
+
+export interface DayPlan {
+  day: number; // 0 = lunedì
+  time: string; // HH:MM
+  cue: string; // es. "appena torno dal lavoro, scendo in palestra"
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -119,9 +135,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
   profile: null,
   sportEnabled: false,
   sportName: 'Calcio',
+  suppEnabled: false,
   rankEnabled: true,
   sex: null,
   consent: null,
+  dayPlans: [],
+  rewards: {},
+  season: null,
+  jumpTests: [],
+  jumpTestKind: null,
+  weekExtras: {},
 };
 
 export async function getSettings(): Promise<AppSettings> {

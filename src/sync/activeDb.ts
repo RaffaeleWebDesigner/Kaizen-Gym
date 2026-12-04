@@ -5,6 +5,7 @@
 const ACTIVE = 'kaizen-active-db';
 const REGISTRY = 'kaizen-db-registry'; // { userId: nome archivio }
 const FRESH = 'kaizen-fresh-dbs'; // archivi creati per un account nuovo: partono da zero
+export const AUTH_KEY = 'kaizen-auth';
 
 function read<T>(k: string, fallback: T): T {
   try {
@@ -22,7 +23,9 @@ function write(k: string, v: unknown) {
   }
 }
 
+
 export function activeDbName(): string {
+  if (import.meta.env?.VITE_PREVIEW) return 'kaizen-anteprima';
   return read<string>(ACTIVE, 'kaizen');
 }
 export function isFreshDb(name = activeDbName()): boolean {

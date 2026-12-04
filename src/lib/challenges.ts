@@ -34,9 +34,9 @@ export function challengeDateProblem(date: string, duration: 'day' | 'week', mat
   if (others.some((a) => Math.abs(diffDays(a.date, d)) < MIN_GAP_DAYS)) return 'C’è già un’altra sfida a meno di 3 settimane.';
   if (duration === 'day') {
     const md = new Set(matches.map((m) => m.date));
-    if (md.has(d)) return 'È il giorno della partita.';
-    if (md.has(addDays(d, 1)) || md.has(addDays(d, 2))) return 'Mancano meno di 48 ore alla partita.';
-    if (md.has(addDays(d, -1))) return 'È il giorno dopo la partita.';
+    if (md.has(d)) return 'È il giorno di una gara.';
+    if (md.has(addDays(d, 1)) || md.has(addDays(d, 2))) return 'Mancano meno di 48 ore a una gara.';
+    if (md.has(addDays(d, -1))) return 'È il giorno dopo una gara.';
   }
   return null;
 }

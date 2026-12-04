@@ -6,35 +6,35 @@ import { useData } from '../lib/useData';
 import { addDays, dayName, DAY_SHORT_LIST, fmtDate, fmtDateLong, mondayOf, todayISO } from '../lib/dates';
 import { suggestWeek, trainingDates } from '../lib/football';
 import { setSetting } from '../lib/settings';
+import { cap, sportOf } from '../lib/sport';
+import { SportPicker } from './ModulesPage';
 
 const defaultTime = (_date: string) => '20:00';
 
 export default function FootballPage() {
   const data = useData();
-  const [sp] = useSearchParams();
-  const [edit, setEdit] = useState<Match | null>(() => (sp.get('data') ? { date: sp.get('data')!, time: defaultTime(sp.get('data')!), venue: null } : null));
+  const [params] = useSearchParams();
+  const [edit, setEdit] = useState<Match | null>(() => (params.get('data') ? { date: params.get('data')!, time: defaultTime(params.get('data')!), venue: null } : null));
   if (!data) return null;
   const today = todayISO();
   const upcoming = data.matches.filter((m) => m.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const past = data.matches.filter((m) => m.date < today).sort((a, b) => b.date.localeCompare(a.date));
 
   const weeks = [mondayOf(today), addDays(mondayOf(today), 7)];
+  const sp = sportOf(data.settings);
+  const Ev = cap(sp.event);
 
   return (
     <div className="pb-nav">
-      <Header title={data.settings.sportEnabled ? `${data.settings.sportName} e pianificazione` : 'Altro sport'} back="/altro" />
+      <Header title={data.settings.sportEnabled ? `${sp.icon} ${sp.name}` : 'Altro sport'} back="/altro" />
       <div className="p-4 space-y-3">
         <Card>
           <Toggle label="Faccio anche un altro sport" checked={data.settings.sportEnabled} onChange={(v) => setSetting('sportEnabled', v)} />
-          <p className="text-xs text-muted mt-1">Se lo accendi, segni partite e allenamenti: ti consiglio i giorni migliori per la palestra e ti avviso prima di fare gambe pesanti alla vigilia di una partita.</p>
-          {data.settings.sportEnabled && (
-            <Field label="Quale sport">
-              <input className={inputCls} defaultValue={data.settings.sportName} onBlur={(e) => e.target.value.trim() && setSetting('sportName', e.target.value.trim())} />
-            </Field>
-          )}
+          <p className="text-xs text-muted mt-1">Ti dico i giorni migliori per la palestra e niente gambe pesanti alla vigilia.</p>
+          {data.settings.sportEnabled && <SportPicker />}
         </Card>
         {data.settings.sportEnabled && <>
-        <Button big variant="primary" className="w-full" onClick={() => setEdit({ date: today, time: defaultTime(today), venue: null })}>+ Aggiungi partita</Button>
+        <Button big variant="primary" className="w-full" onClick={() => setEdit({ date: today, time: defaultTime(today), venue: null })}>+ {Ev}</Button>
 
         {weeks.map((mon, i) => {
           const trainings = trainingDates(mon, addDays(mon, 6), data.settings.trainingWeekday, data.settings.startDate, data.marks);
@@ -44,8 +44,8 @@ export default function FootballPage() {
             <Card key={mon}>
               <div className="font-bold mb-1">{i === 0 ? 'Questa settimana' : 'Prossima settimana'} · {fmtDate(mon)}</div>
               <div className="text-sm text-muted mb-2">
-                {weekMatches.length ? weekMatches.map((m) => `🏟️ ${dayName(m.date)} ${m.time}`).join(' · ') : 'Nessuna partita'}
-                {trainings.length ? ` · ⚽ ${trainings.map(dayName).join(', ')}` : ''}
+                {weekMatches.length ? weekMatches.map((m) => `🏆 ${dayName(m.date)} ${m.time}`).join(' · ') : `Nessuna ${sp.event}`}
+                {trainings.length ? ` · ${sp.icon} ${trainings.map(dayName).join(', ')}` : ''}
               </div>
               {sug.length ? (
                 <ul className="space-y-1">
@@ -63,30 +63,25 @@ export default function FootballPage() {
           );
         })}
 
-        <Card>
-          <div className="font-semibold mb-1">Avviso gambe pesanti</div>
-          <p className="text-sm text-muted">Ti avviso se stai per fare gambe pesanti il giorno della partita o il giorno prima. Ti propongo la parte alta.</p>
-        </Card>
-
-        <h2 className="font-bold pt-2">Partite in arrivo</h2>
-        {upcoming.length === 0 && <p className="text-muted text-sm">Nessuna partita in programma.</p>}
+        <h2 className="font-bold pt-2">{cap(sp.events)} in arrivo</h2>
+        {upcoming.length === 0 && <p className="text-muted text-sm">Niente in programma.</p>}
         {upcoming.map((m) => <MatchRow key={m.id} m={m} onEdit={() => setEdit(m)} />)}
 
         <Card>
-          <div className="font-semibold mb-2">Allenamento di squadra ricorrente</div>
+          <div className="font-semibold mb-2">{sp.icon} Allenamento fisso</div>
           <Chips options={[{ value: -1, label: 'Nessuno' }, ...DAY_SHORT_LIST.map((d, i) => ({ value: i, label: d }))]} value={data.settings.trainingWeekday} onChange={(v) => setSetting('trainingWeekday', v)} />
-          <p className="text-xs text-muted mt-2">Si ripete ogni settimana. Per annullarne uno, toccalo nel calendario.</p>
+          <p className="text-xs text-muted mt-2">Ogni settimana. Per saltarne uno, toccalo nel calendario.</p>
         </Card>
 
         {past.length > 0 && (
           <>
-            <h2 className="font-bold pt-2">Partite giocate</h2>
+            <h2 className="font-bold pt-2">Già fatte</h2>
             {past.map((m) => <MatchRow key={m.id} m={m} onEdit={() => setEdit(m)} />)}
           </>
         )}
         </>}
       </div>
-      {edit && <MatchSheet match={edit} onClose={() => setEdit(null)} />}
+      {edit && <MatchSheet match={edit} word={Ev} onClose={() => setEdit(null)} />}
     </div>
   );
 }
@@ -95,10 +90,10 @@ function MatchRow({ m, onEdit }: { m: Match; onEdit: () => void }) {
   return (
     <button className="w-full text-left" onClick={onEdit}>
       <Card className="p-3 flex items-center gap-3">
-        <span className="text-2xl">🏟️</span>
+        <span className="text-2xl">🏆</span>
         <div className="flex-1">
           <div className="font-semibold capitalize">{fmtDateLong(m.date)} · {m.time}</div>
-          <div className="text-sm text-muted">{m.venue ?? 'casa/trasferta da indicare'}{m.opponent ? ` · ${m.opponent}` : ''}</div>
+          <div className="text-sm text-muted">{m.venue ?? ''}{m.opponent ? ` · ${m.opponent}` : ''}</div>
         </div>
         <span className="text-muted">›</span>
       </Card>
@@ -106,22 +101,22 @@ function MatchRow({ m, onEdit }: { m: Match; onEdit: () => void }) {
   );
 }
 
-function MatchSheet({ match, onClose }: { match: Match; onClose: () => void }) {
+function MatchSheet({ match, word, onClose }: { match: Match; word: string; onClose: () => void }) {
   const [m, setM] = useState<Match>(match);
   const save = async () => {
     if (m.id) await db.matches.put(m);
     else await db.matches.add(m);
-    toast('Partita salvata');
+    toast(`${word} salvata`);
     onClose();
   };
   return (
-    <Sheet open onClose={onClose} title={m.id ? 'Modifica partita' : 'Nuova partita'}>
+    <Sheet open onClose={onClose} title={m.id ? `Modifica ${word.toLowerCase()}` : word}>
       <Field label="Data">
         <input type="date" className={inputCls} value={m.date} onChange={(e) => setM({ ...m, date: e.target.value, time: m.id ? m.time : defaultTime(e.target.value) })} />
       </Field>
       <Field label="Ora">
         <div className="flex gap-2 mb-2">
-          <Chips options={[{ value: '21:00', label: '21:00' }, { value: '14:00', label: '14:00' }]} value={m.time} onChange={(t) => setM({ ...m, time: t })} />
+          <Chips options={[{ value: '09:00', label: '09:00' }, { value: '15:00', label: '15:00' }, { value: '20:00', label: '20:00' }]} value={m.time} onChange={(t) => setM({ ...m, time: t })} />
         </div>
         <input type="time" className={inputCls} value={m.time} onChange={(e) => setM({ ...m, time: e.target.value })} />
       </Field>
@@ -132,7 +127,7 @@ function MatchSheet({ match, onClose }: { match: Match; onClose: () => void }) {
         <input className={inputCls} value={m.opponent ?? ''} onChange={(e) => setM({ ...m, opponent: e.target.value })} />
       </Field>
       <Button big variant="primary" className="w-full mb-2" onClick={save}>Salva</Button>
-      {m.id && <Button variant="danger" className="w-full" onClick={async () => { await db.matches.delete(m.id!); onClose(); }}>Elimina partita</Button>}
+      {m.id && <Button variant="danger" className="w-full" onClick={async () => { await db.matches.delete(m.id!); onClose(); }}>Elimina</Button>}
     </Sheet>
   );
 }

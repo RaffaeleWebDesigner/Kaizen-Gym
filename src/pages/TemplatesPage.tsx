@@ -4,6 +4,7 @@ import { GROUP_LABEL } from '../db';
 import { useData } from '../lib/useData';
 import { availableEquip, canDo, infoOf } from '../lib/catalog';
 import { EQUIP_LABEL } from '../lib/onboarding';
+import { FigureThumb } from '../components/MotionFigure';
 
 const ORDER = ['A', 'B', 'C', 'MIN'];
 
@@ -24,14 +25,16 @@ export default function TemplatesPage() {
             <Card>
               <div className="flex justify-between items-center mb-2">
                 <h2 className="font-bold text-lg">{t.name}</h2>
-                <span className="text-accent text-sm">Modifica ›</span>
+                <span className="text-accent text-sm shrink-0 whitespace-nowrap">Modifica ›</span>
               </div>
-              <ul className="text-sm text-muted space-y-0.5">
+              <ul className="text-sm text-muted space-y-1">
                 {t.rows.map((r, i) => {
                   const ex = data.exById.get(r.exerciseId);
                   return (
-                    <li key={i}>
-                      {ex?.name ?? '—'} · {r.sets}×{r.repMin}-{r.repMax}{ex?.type === 'time' ? '"' : ''}
+                    <li key={i} className="flex items-center gap-2">
+                      <FigureThumb name={ex?.name} className="w-9 h-9 shrink-0" />
+                      <span className="min-w-0 truncate flex-1">{ex?.name ?? '—'}</span>
+                      <span className="tabular text-xs shrink-0">{r.sets}×{r.repMin}-{r.repMax}{ex?.type === 'time' ? '"' : ''}</span>
                     </li>
                   );
                 })}
