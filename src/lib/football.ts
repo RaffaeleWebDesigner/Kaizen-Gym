@@ -64,10 +64,11 @@ export function logLegSets(logs: ExerciseLog[]): number {
  * Motivo per cui oggi le gambe pesanti sono sconsigliate, oppure null.
  * Regole: giorno della partita e giorno prima.
  */
-export function legWarning(date: string, matches: Match[]): string | null {
+export function legWarning(date: string, matches: Match[], event = 'partita'): string | null {
   const matchDates = new Set(matches.map((m) => m.date));
-  if (matchDates.has(date)) return 'Oggi hai la partita.';
-  if (matchDates.has(addDays(date, 1))) return `Domani (${dayName(addDays(date, 1))}) hai la partita.`;
+  const ev = /^[aeiou]/i.test(event) ? `l’${event}` : `la ${event}`;
+  if (matchDates.has(date)) return `Oggi hai ${ev}.`;
+  if (matchDates.has(addDays(date, 1))) return `Domani (${dayName(addDays(date, 1))}) hai ${ev}.`;
   return null;
 }
 
@@ -118,9 +119,9 @@ export function suggestWeek(monday: string, matches: Match[], trainings: string[
 
   return best.map((d) => {
     const warn = legWarning(d, matches);
-    let note = warn ? 'solo parte alta' : 'gambe ok';
+    let note = warn ? 'poche gambe' : 'gambe ok';
     if (training.has(d)) note += ', c’è anche l’allenamento';
-    if (matchDates.has(addDays(d, -1))) note += ', dopo la partita: leggero';
+    if (matchDates.has(addDays(d, -1))) note += ', il giorno dopo: leggero';
     return { date: d, legsOk: !warn, note };
   });
 }

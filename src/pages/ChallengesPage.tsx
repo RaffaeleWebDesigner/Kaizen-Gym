@@ -40,7 +40,7 @@ export default function ChallengesPage() {
       <div className="p-4 space-y-3">
         <UnlockCard u={u} />
         <Card className="text-sm text-muted">
-          Dure ma sicure: tecnica pulita, niente cedimento, ci si ferma col dolore. Massimo una ogni 3-4 settimane{data.settings.sportEnabled ? ', mai nelle 48 ore prima di una partita né il giorno dopo' : ''}.
+          Dure ma sicure: tecnica pulita, niente cedimento, ci si ferma col dolore. Massimo una ogni 3-4 settimane{data.settings.sportEnabled ? ', mai nelle 48 ore prima di una gara né il giorno dopo' : ''}.
         </Card>
 
         {planned.length > 0 && <h2 className="font-bold pt-1">In programma</h2>}

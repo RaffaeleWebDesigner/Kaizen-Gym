@@ -27,6 +27,9 @@ export interface Exercise {
   rankKey?: RankKey | null; // esercizio che dà un rank
   needs?: import('./lib/onboarding').Equip[]; // attrezzi che servono (Kaizen-Gym)
   pattern?: import('./lib/catalog').Pattern; // schema di movimento, per le varianti
+  muscles?: string; // muscoli coinvolti (guida)
+  howTo?: string; // come si esegue (guida)
+  tips?: string[]; // consigli e trucchi (guida)
 }
 
 export type RankKey = 'panca' | 'squat' | 'stacco' | 'military' | 'trazioni' | 'dip';
@@ -109,6 +112,8 @@ export interface Session {
   feeling: number | null; // 1-5
   notes: string;
   exercises: ExerciseLog[];
+  /** seduta extra (pre/post allenamento o partita): non conta nella settimana né nelle progressioni */
+  extra?: import('./lib/extraSession').ExtraInfo;
 }
 
 export type DayMarkType = 'skipped' | 'sick' | 'training_cancelled';
@@ -217,18 +222,18 @@ export interface Success {
   description?: string;
   category: 'palestra' | 'calcio' | 'vita';
   claim?: Claim | null;
-  source: 'manual' | 'pr' | 'challenge' | 'rank' | 'goal';
+  source: 'manual' | 'pr' | 'challenge' | 'rank' | 'goal' | 'season';
   autoKey?: string;
   createdAt: number;
 }
 
-export type GoalKind = 'streak' | 'exercise' | 'rank' | 'body' | 'habit';
+export type GoalKind = 'streak' | 'exercise' | 'rank' | 'body' | 'habit' | 'total' | 'ratio';
 
 export interface Goal {
   id?: number;
   kind: GoalKind;
   title: string;
-  status: 'active' | 'done' | 'archived';
+  status: 'active' | 'done' | 'archived' | 'queued'; // queued = in coda, parte quando si libera un posto
   createdAt: number;
   createdOn: string; // data di creazione
   doneOn?: string;
@@ -242,6 +247,14 @@ export interface Goal {
   /** body: valore di partenza */
   baseline?: number;
   note?: string;
+  /** exercise: serie da fare (1 = "di fila"); se manca, quelle del modello */
+  sets?: number;
+  /** body: ritmo di riferimento al mese (es. 1 cm), non una scadenza */
+  perMonth?: number;
+  /** patto con te stesso: la ricompensa scelta per questo traguardo */
+  reward?: string;
+  /** tappe già superate quando l'obiettivo è partito: non finiscono nel barattolo */
+  skipMs?: string[];
 }
 
 export interface RankSnap {
